@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherOS | Independent AI Framework</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes glide {
+            from { transform: translateY(0); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .glide-in { animation: glide 0.4s ease-out; }
+        .mode-indicator {
+            position: absolute;
+            left: 0;
+            width: 4px;
+            height: 48px;
+            background: currentColor;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0 4px 4px 0;
+        }
+        .fluid-transition {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .gooey-focus {
+            box-shadow: 0 0 0 3px currentColor;
+            opacity: 0.1;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 h-screen overflow-hidden">
+    <div id="app" class="flex h-full">
+        <!-- Sidebar -->
+        <div class="w-64 bg-gray-900 border-r border-gray-800 flex flex-col relative">
+            <div class="p-4 border-b border-gray-800">
+                <h1 class="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+                    AetherOS
+                </h1>
+                <p class="text-xs text-gray-500 mt-1">Independent AI Framework</p>
+            </div>
+            
+            <div class="mode-indicator" id="modeIndicator"></div>
+            
+            <nav class="flex-1 p-4 space-y-2">
+                <button class="mode-btn w-full text-left p-3 rounded-lg hover:bg-gray-800 fluid-transition" data-mode="learn" data-color="blue">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">📚</span>
+                        <div>
+                            <div class="font-semibold">Learn</div>
+                            <div class="text-xs text-gray-500">Knowledge & Research</div>
+                        </div>
+                    </div>
+                </button>
+                
+                <button class="mode-btn w-full text-left p-3 rounded-lg hover:bg-gray-800 fluid-transition" data-mode="build" data-color="amber">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🔨</span>
+                        <div>
+                            <div class="font-semibold">Build</div>
+                            <div class="text-xs text-gray-500">Create & Develop</div>
+                        </div>
+                    </div>
+                </button>
+                
+                <button class="mode-btn w-full text-left p-3 rounded-lg hover:bg-gray-800 fluid-transition" data-mode="refactor" data-color="violet">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">⚡</span>
+                        <div>
+                            <div class="font-semibold">Refactor</div>
+                            <div class="text-xs text-gray-500">Optimize & Improve</div>
+                        </div>
+                    </div>
+                </button>
+                
+                <button class="mode-btn w-full text-left p-3 rounded-lg hover:bg-gray-800 fluid-transition" data-mode="custom" data-color="cyan">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🤖</span>
+                        <div>
+                            <div class="font-semibold">Your AI</div>
+                            <div class="text-xs text-gray-500">Custom Agent</div>
+                        </div>
+                    </div>
+                </button>
+                
+                <button class="mode-btn w-full text-left p-3 rounded-lg hover:bg-gray-800 fluid-transition" data-mode="complex" data-color="green">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🌐</span>
+                        <div>
+                            <div class="font-semibold">Complex</div>
+                            <div class="text-xs text-gray-500">Squad Orchestration</div>
+                        </div>
+                    </div>
+                </button>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-800">
+                <button id="ttsToggle" class="w-full p-2 rounded-lg bg-gray-800 hover:bg-gray-700 flex items-center justify-center gap-2">
+                    <span id="ttsIcon">🔇</span>
+                    <span class="text-sm">TTS Off</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <!-- Header -->
+            <div id="modeHeader" class="p-4 border-b border-gray-800 bg-gray-900 fluid-transition">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 id="modeTitle" class="text-lg font-bold">Select a Mode</h2>
+                        <p id="modeDesc" class="text-sm text-gray-500">Choose a workstation to begin</p>
+                    </div>
+                    <button id="voiceInput" class="p-3 rounded-lg bg-gray-800 hover:bg-gray-700 hidden">
+                        🎤
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Area -->
+            <div id="chatArea" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-gray-800 bg-gray-900">
+                <div class="flex gap-3">
+                    <input 
+                        id="messageInput" 
+                        type="text" 
+                        placeholder="Send a message..."
+                        class="flex-1 bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-current"
+                        disabled
+                    />
+                    <button id="sendBtn" class="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 font-semibold disabled:opacity-50" disabled>
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom AI Creator Modal -->
+        <div id="customAIModal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+            <div class="bg-gray-900 rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+                <h3 class="text-2xl font-bold mb-4">Create Your AI</h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">AI Name</label>
+                        <input id="aiName" type="text" placeholder="e.g., CodeMaster" 
+                            class="w-full bg-gray-800 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Personality & System Prompt</label>
+                        <textarea id="aiPersonality" rows="4" placeholder="Describe your AI's personality and role..."
+                            class="w-full bg-gray-800 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Logic & Rules</label>
+                        <textarea id="aiLogic" rows="6" placeholder="Define specific rules and behaviors..."
+                            class="w-full bg-gray-800 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+                    </div>
+                    
+                    <div class="flex gap-3 mt-6">
+                        <button id="saveCustomAI" class="flex-1 bg-cyan-600 hover:bg-cyan-700 py-3 rounded-lg font-semibold">
+                            Save AI
+                        </button>
+                        <button id="cancelCustomAI" class="px-6 bg-gray-700 hover:bg-gray-600 py-3 rounded-lg font-semibold">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Core AI Engine - Independent Logic System
+        class AetherEngine {
+            constructor() {
+                this.agents = {
+                    learn: {
+                        name: 'Learn AI',
+                        color: 'blue',
+                        process: (input) => this.processLearn(input)
+                    },
+                    build: {
+                        name: 'Build AI',
+                        color: 'amber',
+                        process: (input) => this.processBuild(input)
+                    },
+                    refactor: {
+                        name: 'Refactor AI',
+                        color: 'violet',
+                        process: (input) => this.processRefactor(input)
+                    },
+                    custom: null,
+                    complex: {
+                        name: 'Complex AI',
+                        color: 'green',
+                        process: (input) => this.processComplex(input)
+                    }
+                };
+                this.loadCustomAI();
+            }
+
+            // Learn Agent Logic
+            processLearn(input) {
+                const keywords = input.toLowerCase();
+                let response = '';
+                
+                if (keywords.includes('what') || keywords.includes('how') || keywords.includes('explain')) {
+                    response = `📚 **Research Analysis**\n\nI've analyzed your query about: "${input}"\n\n`;
+                    response += `**Key Concepts:**\n`;
+                    response += `• Breaking down the fundamental principles\n`;
+                    response += `• Exploring related patterns and frameworks\n`;
+                    response += `• Identifying practical applications\n\n`;
+                    response += `**Learning Path:**\n`;
+                    response += `1. Core understanding\n2. Advanced concepts\n3. Real-world implementation`;
+                } else {
+                    response = `📚 I'm your Learn AI. I help you understand concepts, research topics, and explore knowledge. Ask me to explain anything!`;
+                }
+                
+                return response;
+            }
+
+            // Build Agent Logic
+            processBuild(input) {
+                const keywords = input.toLowerCase();
+                let response = '';
+                
+                if (keywords.includes('create') || keywords.includes('build') || keywords.includes('make')) {
+                    response = `🔨 **Build Analysis**\n\nProject Request: "${input}"\n\n`;
+                    response += `**Architecture Design:**\n`;
+                    response += `• Component breakdown\n• Data flow planning\n• Integration points\n\n`;
+                    response += `**Implementation Steps:**\n`;
+                    response += `1. Setup foundation\n2. Core functionality\n3. Enhancement layer\n\n`;
+                    response += `\`\`\`javascript\n// Your code structure would go here\nclass ProjectCore {\n  constructor() {\n    this.init();\n  }\n}\n\`\`\``;
+                } else {
+                    response = `🔨 I'm your Build AI. I help you create, develop, and construct solutions. Tell me what you want to build!`;
+                }
+                
+                return response;
+            }
+
+            // Refactor Agent Logic
+            processRefactor(input) {
+                const keywords = input.toLowerCase();
+                let response = '';
+                
+                if (keywords.includes('optimize') || keywords.includes('improve') || keywords.includes('fix')) {
+                    response = `⚡ **Refactor Analysis**\n\nTarget: "${input}"\n\n`;
+                    response += `**Optimization Opportunities:**\n`;
+                    response += `• Performance bottlenecks identified\n• Code quality improvements\n• Architecture enhancements\n\n`;
+                    response += `**Recommended Changes:**\n`;
+                    response += `1. Structural improvements\n2. Efficiency gains\n3. Maintainability upgrades`;
+                } else {
+                    response = `⚡ I'm your Refactor AI. I help you optimize, improve, and refine your code. Share what needs enhancement!`;
+                }
+                
+                return response;
+            }
+
+            // Complex Agent Logic (Squad Orchestration)
+            processComplex(input) {
+                const needsLearn = /what|how|explain|understand|learn/i.test(input);
+                const needsBuild = /create|build|make|develop|code/i.test(input);
+                const needsRefactor = /optimize|improve|fix|refactor|enhance/i.test(input);
+                
+                let response = `🌐 **Complex Squad Analysis**\n\n`;
+                response += `**Request:** "${input}"\n\n`;
+                
+                if (needsLearn || needsBuild || needsRefactor) {
+                    response += `**Squad Delegation:**\n\n`;
+                    
+                    if (needsLearn) {
+                        response += `📚 **Learn AI Report:**\n`;
+                        response += `Research phase complete. Concepts identified and structured.\n\n`;
+                    }
+                    
+                    if (needsBuild) {
+                        response += `🔨 **Build AI Report:**\n`;
+                        response += `Architecture designed. Implementation strategy ready.\n\n`;
+                    }
+                    
+                    if (needsRefactor) {
+                        response += `⚡ **Refactor AI Report:**\n`;
+                        response += `Optimization paths mapped. Enhancement plan prepared.\n\n`;
+                    }
+                    
+                    response += `**Synthesis:**\n`;
+                    response += `All squad members have contributed. The unified solution integrates research, development, and optimization for maximum effectiveness.`;
+                } else {
+                    response += `I'm your Squad Leader. I coordinate Learn, Build, and Refactor AIs to tackle complex multi-faceted challenges. Give me a comprehensive task!`;
+                }
+                
+                return response;
+            }
+
+            // Custom AI Logic
+            processCustom(input) {
+                if (!this.agents.custom) {
+                    return "⚠️ Please create your custom AI first using the settings.";
+                }
+                
+                const logic = this.agents.custom.logic || '';
+                const personality = this.agents.custom.personality || '';
+                
+                let response = `🤖 **${this.agents.custom.name}**\n\n`;
+                response += `Processing your request: "${input}"\n\n`;
+                
+                if (logic) {
+                    response += `**Applied Logic:**\n${logic.split('\n').slice(0, 3).join('\n')}\n\n`;
+                }
+                
+                response += `**Response:**\nBased on my custom programming, I'm analyzing your request through my specialized lens. `;
+                response += `${personality.split('.')[0] || 'Ready to assist'}.`;
+                
+                return response;
+            }
+
+            // Save/Load Custom AI
+            saveCustomAI(name, personality, logic) {
+                this.agents.custom = {
+                    name: name,
+                    personality: personality,
+                    logic: logic,
+                    color: 'cyan',
+                    process: (input) => this.processCustom(input)
+                };
+                localStorage.setItem('customAI', JSON.stringify(this.agents.custom));
+            }
+
+            loadCustomAI() {
+                const saved = localStorage.getItem('customAI');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    this.agents.custom = {
+                        ...data,
+                        process: (input) => this.processCustom(input)
+                    };
+                }
+            }
+
+            // Process message through selected agent
+            async process(mode, input) {
+                const agent = this.agents[mode];
+                if (!agent) return "Agent not found.";
+                
+                // Simulate processing delay for realism
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                return agent.process(input);
+            }
+        }
+
+        // Chat Manager
+        class ChatManager {
+            constructor(engine) {
+                this.engine = engine;
+                this.currentMode = null;
+                this.history = {};
+                this.ttsEnabled = false;
+                this.loadHistory();
+            }
+
+            setMode(mode) {
+                this.currentMode = mode;
+                if (!this.history[mode]) {
+                    this.history[mode] = [];
+                }
+                this.renderChat();
+            }
+
+            async sendMessage(text) {
+                if (!this.currentMode || !text.trim()) return;
+
+                // Add user message
+                this.addMessage('user', text);
+                
+                // Get AI response
+                const response = await this.engine.process(this.currentMode, text);
+                this.addMessage('ai', response);
+                
+                // Save history
+                this.saveHistory();
+                
+                // TTS if enabled
+                if (this.ttsEnabled) {
+                    this.speak(response);
+                }
+            }
+
+            addMessage(role, content) {
+                this.history[this.currentMode].push({ role, content, timestamp: Date.now() });
+                this.renderChat();
+            }
+
+            renderChat() {
+                const chatArea = document.getElementById('chatArea');
+                const messages = this.history[this.currentMode] || [];
+                
+                chatArea.innerHTML = messages.map(msg => {
+                    const isUser = msg.role === 'user';
+                    return `
+                        <div class="flex ${isUser ? 'justify-end' : 'justify-start'} glide-in">
+                            <div class="max-w-3xl ${isUser ? 'bg-gray-700' : 'bg-gray-800'} rounded-lg p-4">
+                                <div class="text-xs text-gray-400 mb-2">${isUser ? 'You' : this.engine.agents[this.currentMode]?.name || 'AI'}</div>
+                                <div class="prose prose-invert max-w-none">${this.formatMessage(msg.content)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+
+            formatMessage(content) {
+                // Simple markdown-like formatting
+                return content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>')
+                    .replace(/```(\w+)?\n(.*?)```/gs, '<pre class="bg-gray-900 p-3 rounded mt-2 overflow-x-auto"><code>$2</code></pre>')
+                    .replace(/`(.*?)`/g, '<code class="bg-gray-900 px-1 rounded">$1</code>');
+            }
+
+            speak(text) {
+                // Sanitize text for TTS
+                const clean = text
+                    .replace(/\*\*/g, '')
+                    .replace(/```.*?```/gs, 'Code block shown.')
+                    .replace(/`.*?`/g, '')
+                    .replace(/<.*?>/g, '')
+                    .replace(/\[.*?\]/g, '');
+                
+                const utterance = new SpeechSynthesisUtterance(clean);
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                speechSynthesis.speak(utterance);
+            }
+
+            saveHistory() {
+                localStorage.setItem('chatHistory', JSON.stringify(this.history));
+            }
+
+            loadHistory() {
+                const saved = localStorage.getItem('chatHistory');
+                if (saved) {
+                    this.history = JSON.parse(saved);
+                }
+            }
+        }
+
+        // UI Manager
+        class UIManager {
+            constructor(chatManager) {
+                this.chatManager = chatManager;
+                this.themes = {
+                    learn: { primary: '#3b82f6', secondary: '#1e40af' },
+                    build: { primary: '#f59e0b', secondary: '#b45309' },
+                    refactor: { primary: '#8b5cf6', secondary: '#6d28d9' },
+                    custom: { primary: '#06b6d4', secondary: '#0891b2' },
+                    complex: { primary: '#10b981', secondary: '#059669' }
+                };
+                this.init();
+            }
+
+            init() {
+                // Mode buttons
+                document.querySelectorAll('.mode-btn').forEach((btn, index) => {
+                    btn.addEventListener('click', () => {
+                        const mode = btn.dataset.mode;
+                        this.switchMode(mode, index);
+                    });
+                });
+
+                // Send button
+                document.getElementById('sendBtn').addEventListener('click', () => this.sendMessage());
+                document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+
+                // TTS toggle
+                document.getElementById('ttsToggle').addEventListener('click', () => this.toggleTTS());
+
+                // Custom AI modal
+                document.querySelectorAll('[data-mode="custom"]').forEach(el => {
+                    el.addEventListener('dblclick', () => this.showCustomAIModal());
+                });
+                document.getElementById('saveCustomAI').addEventListener('click', () => this.saveCustomAI());
+                document.getElementById('cancelCustomAI').addEventListener('click', () => this.hideCustomAIModal());
+            }
+
+            switchMode(mode, index) {
+                this.chatManager.setMode(mode);
+                
+                // Update indicator
+                const indicator = document.getElementById('modeIndicator');
+                indicator.style.transform = `translateY(${index * 72}px)`;
+                indicator.style.color = this.themes[mode].primary;
+                
+                // Update header
+                const titles = {
+                    learn: ['Learn Mode', 'Research and Knowledge'],
+                    build: ['Build Mode', 'Create and Develop'],
+                    refactor: ['Refactor Mode', 'Optimize and Improve'],
+                    custom: ['Your AI', 'Custom Agent'],
+                    complex: ['Complex Mode', 'Squad Orchestration']
+                };
+                
+                document.getElementById('modeTitle').textContent = titles[mode][0];
+                document.getElementById('modeDesc').textContent = titles[mode][1];
+                document.getElementById('modeHeader').style.borderColor = this.themes[mode].primary;
+                
+                // Enable input
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                document.getElementById('messageInput').focus();
+                
+                // Apply theme
+                document.getElementById('sendBtn').style.backgroundColor = this.themes[mode].primary;
+            }
+
+            async sendMessage() {
+                const input = document.getElementById('messageInput');
+                const text = input.value.trim();
+                if (!text) return;
+                
+                input.value = '';
+                input.disabled = true;
+                document.getElementById('sendBtn').disabled = true;
+                
+                await this.chatManager.sendMessage(text);
+                
+                input.disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                input.focus();
+            }
+
+            toggleTTS() {
+                this.chatManager.ttsEnabled = !this.chatManager.ttsEnabled;
+                const icon = document.getElementById('ttsIcon');
+                const btn = document.getElementById('ttsToggle');
+                
+                if (this.chatManager.ttsEnabled) {
+                    icon.textContent = '🔊';
+                    btn.querySelector('span:last-child').textContent = 'TTS On';
+                } else {
+                    icon.textContent = '🔇';
+                    btn.querySelector('span:last-child').textContent = 'TTS Off';
+                    speechSynthesis.cancel();
+                }
+            }
+
+            showCustomAIModal() {
+                const modal = document.getElementById('customAIModal');
+                modal.classList.remove('hidden');
+                
+                // Load existing data if available
+                const custom = this.chatManager.engine.agents.custom;
+                if (custom) {
+                    document.getElementById('aiName').value = custom.name || '';
+                    document.getElementById('aiPersonality').value = custom.personality || '';
+                    document.getElementById('aiLogic').value = custom.logic || '';
+                }
+            }
+
+            hideCustomAIModal() {
+                document.getElementById('customAIModal').classList.add('hidden');
+            }
+
+            saveCustomAI() {
+                const name = document.getElementById('aiName').value.trim() || 'Custom AI';
+                const personality = document.getElementById('aiPersonality').value.trim();
+                const logic = document.getElementById('aiLogic').value.trim();
+                
+                this.chatManager.engine.saveCustomAI(name, personality, logic);
+                this.hideCustomAIModal();
+                
+                // Update UI to show custom AI is ready
+                alert(`${name} has been created and is ready to assist!`);
+            }
+        }
+
+        // Initialize Application
+        const engine = new AetherEngine();
+        const chatManager = new ChatManager(engine);
+        const uiManager = new UIManager(chatManager);
+
+        console.log('🚀 AetherOS Initialized - Independent AI Framework Active');
+    </script>
+</body>
+</html>

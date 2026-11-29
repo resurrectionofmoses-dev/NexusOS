@@ -1,0 +1,6 @@
+{
+  "name": "NexusOS",
+  "description": "Secure rootless OS virtualization, USB bootable PC installer deployer, custom ISO builder, snapshot manager, and real-time system health dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
